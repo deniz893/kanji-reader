@@ -1,0 +1,2 @@
+# kanji-reader
+kanjireader
