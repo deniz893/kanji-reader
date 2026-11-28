@@ -22,7 +22,14 @@
 <h1>Kanji Reader</h1>
 <label class="btn">📷 Take or choose photo<input id="f" type="file" accept="image/*" hidden></label>
 <img id="pv" alt="">
-<div id="st">Loading dictionary…</div>
+<div id="st">Page started, but JavaScript has not run. This browser may block scripts. Try Chrome.</div>
+<noscript>JavaScript is turned off in this browser.</noscript>
+<script>
+document.getElementById("st").textContent = "Step 1: JavaScript works. Starting…";
+window.onerror = function (m, src, line) {
+  document.getElementById("st").textContent = "Error: " + m + " (line " + line + ")";
+};
+</script>
 <textarea id="txt" placeholder="Recognized text appears here. Fix any OCR mistakes, then tap Analyze." style="display:none"></textarea>
 <button class="btn2" id="re" style="display:none">Analyze text</button>
 <div id="out"></div>
