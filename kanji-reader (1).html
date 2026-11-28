@@ -27,8 +27,6 @@
 <button class="btn2" id="re" style="display:none">Analyze text</button>
 <div id="out"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let tokenizer = null, worker = null;
@@ -52,16 +50,32 @@ function loadDict(i) {
   });
 }
 
-if (typeof kuromoji === "undefined") {
-  // main script was blocked; try a second source
-  const s = document.createElement("script");
-  s.src = "https://unpkg.com/kuromoji@0.1.2/build/kuromoji.js";
-  s.onload = () => loadDict(0);
-  s.onerror = () => fail("Could not load the kuromoji script. Check your connection or try another browser.");
-  document.head.appendChild(s);
-} else {
-  loadDict(0);
+function loadScript(urls) {
+  return new Promise((resolve, reject) => {
+    let i = 0;
+    const next = () => {
+      if (i >= urls.length) return reject(new Error("could not load " + urls[0]));
+      const el = document.createElement("script");
+      el.src = urls[i++];
+      const to = setTimeout(() => { el.onload = el.onerror = null; next(); }, 20000);
+      el.onload = () => { clearTimeout(to); resolve(); };
+      el.onerror = () => { clearTimeout(to); next(); };
+      document.head.appendChild(el);
+    };
+    next();
+  });
 }
+
+loadScript([
+  "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js",
+  "https://unpkg.com/kuromoji@0.1.2/build/kuromoji.js"
+]).then(() => loadDict(0))
+  .catch(() => fail("Could not load the kuromoji script from jsdelivr or unpkg. Your browser, VPN, ad blocker or network may be blocking them. Try Chrome."));
+
+loadScript([
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+  "https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js"
+]).catch(() => {});
 
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const kata2hira = s => s.replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -101,6 +115,7 @@ $("f").addEventListener("change", async e => {
   const file = e.target.files[0]; if (!file) return;
   $("pv").src = URL.createObjectURL(file); $("pv").style.display = "block";
   try {
+    if (typeof Tesseract === "undefined") throw new Error("OCR script not loaded yet or blocked");
     $("st").textContent = "Reading text (first run downloads the Japanese model)…";
     if (!worker) worker = await Tesseract.createWorker("jpn");
     const blob = await shrink(file);
